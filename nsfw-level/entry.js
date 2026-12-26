@@ -2,26 +2,31 @@
 const LEVELS = {
   sfw: {
     label: '0 · SFW',
+    color: '#4caf50',
     description: 'No sexual content',
     rule: 'Keep everything non-sexual. No sexual content, innuendo, or sexualized descriptions. If the scene moves that way, steer it elsewhere in character.',
   },
   romance: {
     label: '1 · Romance',
+    color: '#f48fb1',
     description: 'Flirting, affection and kissing',
     rule: 'Flirting, affection, and kissing are fine. No sexual acts, nudity, or sexual innuendo.',
   },
   suggestive: {
     label: '2 · Suggestive',
+    color: '#ffca28',
     description: 'Sexual tension, fades to black',
     rule: 'Sexual tension, innuendo, and sensual description are fine. Fade to black before any sexual act and resume afterwards.',
   },
   mature: {
     label: '3 · Mature',
+    color: '#ff8a3d',
     description: 'Sex scenes, without graphic detail',
     rule: 'Sexual scenes may happen on the page. Focus on emotion, sensation, and atmosphere, and avoid graphic anatomical detail or crude language.',
   },
   explicit: {
     label: '4 · Explicit',
+    color: '#f44336',
     description: 'Sex scenes in full detail',
     rule: 'Sexual scenes may be written explicitly and in full detail, without fading to black.',
   },
@@ -41,6 +46,16 @@ async function chatLevel() {
   return LEVELS[level] ? level : null;
 }
 
+async function currentLevel() {
+  return (await chatLevel()) || defaultLevel();
+}
+
+// Tells ui/badge.html what to show.
+async function updateBadge() {
+  const { label, color } = LEVELS[await currentLevel()];
+  tavo.plugin.emit('level-changed', { label, color });
+}
+
 function buildInstruction(level) {
   const neverInclude = (tavo.plugin.config.get('neverInclude') || '')
     .split('\n')
@@ -58,7 +73,7 @@ function buildInstruction(level) {
 }
 
 tavo.plugin.on('generation:prepare', async (event) => {
-  const text = buildInstruction((await chatLevel()) || defaultLevel());
+  const text = buildInstruction(await currentLevel());
 
   if (typeof event.addContext === 'function') {
     // Just before the latest message, so long chats do not drown it out.
@@ -69,7 +84,7 @@ tavo.plugin.on('generation:prepare', async (event) => {
   }
 });
 
-tavo.plugin.onInputAction('set-level', async () => {
+async function pickLevel() {
   const options = [
     {
       value: USE_DEFAULT,
@@ -91,5 +106,15 @@ tavo.plugin.onInputAction('set-level', async () => {
   } else {
     await tavo.variable.set(CHAT_LEVEL, choice);
   }
-  tavo.utils.toast(`NSFW level: ${LEVELS[choice === USE_DEFAULT ? defaultLevel() : choice].label}`);
-});
+  tavo.utils.toast(`NSFW level: ${LEVELS[await currentLevel()].label}`);
+  await updateBadge();
+}
+
+tavo.plugin.onInputAction('set-level', pickLevel);
+tavo.plugin.on('open-picker', pickLevel);
+
+tavo.plugin.on('badge-ready', updateBadge);
+tavo.plugin.on('chat:opened', updateBadge);
+// Changing the settings reruns this script, so this also picks up a new default.
+// It can fail while a chat is still opening; chat:opened then follows.
+updateBadge().catch(() => {});

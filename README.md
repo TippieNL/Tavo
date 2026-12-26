@@ -20,6 +20,7 @@ A [Tavo](https://tavoai.dev) plugin that sets how explicit roleplay replies may 
 
 - **All chats:** open the plugin's settings and pick a **Default level**. It starts at SFW.
 - **One chat:** open **+** next to the message box, tap **NSFW level**, and pick one. **Use default** removes it again.
+- **Badge:** shows the current level in the chat. Tap it to change the level, drag it to move it. To hide it, turn off **Chat page** under **Display positions** in the plugin settings.
 - **Never include:** topics to keep out at any level, one per line.
 
 A change applies from the next reply.

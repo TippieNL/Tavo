@@ -12,11 +12,12 @@ const schema = manifest.contributes.settings.schema;
 function load({ config = {}, chat = {}, pick = null } = {}) {
   const defaults = Object.fromEntries(schema.map((field) => [field.key, field.default]));
   const settings = { ...defaults, ...config };
-  const app = { chat: { ...chat }, toasts: [], picker: null, hooks: {}, actions: {} };
+  const app = { chat: { ...chat }, toasts: [], emitted: [], picker: null, hooks: {}, actions: {} };
   const tavo = {
     plugin: {
       config: { get: (key) => settings[key] ?? null },
       on: (type, handler) => { app.hooks[type] = handler; },
+      emit: (type, data) => { app.emitted.push({ type, ...data }); },
       onInputAction: (id, handler) => { app.actions[id] = handler; },
     },
     variable: {
@@ -113,4 +114,22 @@ test('without addContext the instruction is put before the message text', async 
   const event = { text: 'hi' };
   await load().hooks['generation:prepare'](event);
   assert.match(event.text, /^\[Content level[\s\S]+\n\nhi$/);
+});
+
+test('the badge gets the level of the chat', async () => {
+  const app = load({ config: { defaultLevel: 'romance' }, chat: { nsfwLevel: 'explicit' } });
+  await app.hooks['badge-ready']();
+  assert.equal(app.emitted.at(-1).type, 'level-changed');
+  assert.equal(app.emitted.at(-1).label, '4 · Explicit');
+});
+
+test('the badge follows a newly picked level', async () => {
+  const app = load({ pick: 'mature' });
+  await app.hooks['open-picker']();
+  assert.equal(app.emitted.at(-1).label, '3 · Mature');
+});
+
+test('the manifest only references files that exist', () => {
+  const files = [manifest.entry, ...manifest.contributes.htmlFragments.map((fragment) => fragment.src)];
+  for (const file of files) assert.ok(fs.existsSync(path.join(dir, file)), file);
 });

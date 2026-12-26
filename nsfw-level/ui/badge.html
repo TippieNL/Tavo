@@ -1,0 +1,111 @@
+<style>
+  #nsfw-level-badge {
+    position: fixed;
+    top: calc(var(--tavo-inset-top-bar, 56px) + 8px);
+    right: 8px;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid #ffffff40;
+    border-radius: 16px;
+    background: #000000b3;
+    color: #fff;
+    font: 600 12px/1 system-ui, sans-serif;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #nsfw-level-badge[hidden] { display: none; }
+  #nsfw-level-badge::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--level-color);
+  }
+</style>
+<button id="nsfw-level-badge" type="button" hidden></button>
+<script>
+const POSITION = 'nsfwLevelBadge'; // global variable, so the badge stays put across chats
+const MARGIN = 8;
+const DRAG_THRESHOLD = 6; // px of movement before a tap counts as a drag
+
+const badge = document.querySelector('#nsfw-level-badge');
+let position = null; // where the user dragged the badge, null = the CSS default
+let drag = null;
+
+const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+
+// Keeps the badge on screen and clear of the top bar and message box.
+function place() {
+  if (!position || badge.hidden) return;
+  const insets = tavo.ui?.getInsets?.() ?? { topBar: 56, bottomInput: 80 };
+  const maxX = window.innerWidth - badge.offsetWidth - MARGIN;
+  const maxY = window.innerHeight - insets.bottomInput - badge.offsetHeight - MARGIN;
+  badge.style.right = 'auto';
+  badge.style.left = `${clamp(position.x, MARGIN, maxX)}px`;
+  badge.style.top = `${clamp(position.y, insets.topBar + MARGIN, maxY)}px`;
+}
+
+function openPicker() {
+  tavo.plugin.emit('open-picker', {});
+}
+
+badge.addEventListener('pointerdown', (event) => {
+  const box = badge.getBoundingClientRect();
+  drag = { x: event.clientX, y: event.clientY, left: box.left, top: box.top, moved: false };
+  badge.setPointerCapture(event.pointerId);
+});
+
+badge.addEventListener('pointermove', (event) => {
+  if (!drag) return;
+  const dx = event.clientX - drag.x;
+  const dy = event.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+  drag.moved = true;
+  position = { x: drag.left + dx, y: drag.top + dy };
+  place();
+});
+
+function endDrag() {
+  if (drag?.moved) {
+    const box = badge.getBoundingClientRect();
+    position = { x: box.left, y: box.top };
+    tavo.variable.set(POSITION, position, 'global');
+  }
+  drag = null;
+}
+badge.addEventListener('pointercancel', endDrag);
+badge.addEventListener('pointerup', () => {
+  const tapped = drag && !drag.moved;
+  endDrag();
+  if (tapped) openPicker();
+});
+// Taps are handled above: in testing, Chromium sent no click for the first tap after a drag.
+// Keyboard presses only send a click, with detail 0.
+badge.addEventListener('click', (event) => {
+  if (event.detail === 0) openPicker();
+});
+
+tavo.plugin.on('level-changed', ({ label, color }) => {
+  badge.textContent = label;
+  badge.setAttribute('aria-label', `NSFW level: ${label}. Tap to change.`);
+  badge.style.setProperty('--level-color', color);
+  badge.hidden = false;
+  place();
+});
+
+window.addEventListener('resize', place);
+tavo.ui?.onInsetsChanged?.(place);
+
+(async () => {
+  position = await tavo.variable.get(POSITION, 'global');
+  tavo.plugin.emit('badge-ready', {}); // entry.js answers with level-changed
+})();
+</script>
