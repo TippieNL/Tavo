@@ -2,15 +2,18 @@
   "specVersion": 2,
   "id": "tippienl.nsfw-level",
   "name": "NSFW Level",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "entry": "entry.js",
   "author": "TippieNL",
-  "description": "Set how explicit roleplay replies may get, from SFW to Explicit.\n\n- **Default level**: set it here, applies to every chat.\n- **Per-chat level**: in a chat, open the **+** menu and tap **NSFW level**.\n- **Badge**: shows the current level in the chat. Tap it to change the level, drag it to move it. Turn off **Chat page** under **Display positions** to hide it.\n- **Never include**: topics to keep out of every reply, at any level.\n\nThe level is sent to the model as a hidden instruction with each reply. Your messages and the saved chat are not changed. It steers the model but does not lift restrictions set by your model or API provider.\n\nSexual content is limited to adult characters at every level.",
-  "releaseNotes": "- Show the current level in the chat as a badge. Tap to change it, drag to move it.",
+  "description": "Set how explicit roleplay replies may get, from SFW to Explicit, and how old the characters are.\n\n- **Default level**: set it here, applies to every chat.\n- **Per-chat level**: in a chat, open the **+** menu and tap **NSFW level**.\n- **Character age**: set an age of 18 or older for each character in a chat. The character card is not changed.\n- **Badges**: show the current level and age in the chat. Tap one to change it, drag to move them. Turn off **Chat page** under **Display positions** to hide them.\n- **Never include**: topics to keep out of every reply, at any level.\n\nThe level and ages are sent to the model as a hidden instruction with each reply. Your messages and the saved chat are not changed. It steers the model but does not lift restrictions set by your model or API provider.\n\nSexual content is limited to adult characters at every level. Setting an age does not turn a character written as a minor into an adult.",
+  "releaseNotes": "- Set the age of each character in a chat, 18 or older.\n- Show the age as a badge next to the NSFW level.",
   "localization": { "defaultLocale": "en" },
   "permissions": ["generate", "variable"],
   "contributes": {
-    "inputActions": [{ "id": "set-level", "label": "NSFW level" }],
+    "inputActions": [
+      { "id": "set-level", "label": "NSFW level" },
+      { "id": "set-age", "label": "Character age" }
+    ],
     "htmlFragments": [{ "id": "level-badge", "src": "ui/badge.html", "mount": "/chat/body/end" }],
     "settings": {
       "schema": [

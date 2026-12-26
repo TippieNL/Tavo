@@ -5,38 +5,54 @@
     right: 8px;
     z-index: 10;
     display: flex;
+    gap: 6px;
+    width: max-content; /* otherwise it gets squeezed near the right edge */
+    max-width: calc(100vw - 16px);
+    touch-action: none;
+  }
+  #nsfw-level-badge button {
+    display: flex;
+    flex: none;
     align-items: center;
     gap: 6px;
-    min-height: 32px;
+    box-sizing: border-box;
+    min-height: 34px;
+    margin: 0;
     padding: 0 12px;
     border: 1px solid #ffffff40;
-    border-radius: 16px;
+    border-radius: 17px;
     background: #000000b3;
     color: #fff;
-    font: 600 12px/1 system-ui, sans-serif;
-    white-space: nowrap;
+    font: 600 12px/1.3 system-ui, sans-serif;
     cursor: pointer;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
-  #nsfw-level-badge[hidden] { display: none; }
-  #nsfw-level-badge::before {
+  #nsfw-level-badge button[data-pick='pick-age'] { flex: 0 1 auto; min-width: 0; }
+  #nsfw-level-badge[hidden], #nsfw-level-badge button[hidden] { display: none; }
+  #nsfw-level-badge button::before {
     content: '';
+    flex: none;
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--level-color);
+    background: var(--dot);
   }
+  #nsfw-level-badge span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
-<button id="nsfw-level-badge" type="button" hidden></button>
+<div id="nsfw-level-badge" hidden>
+  <button type="button" data-pick="pick-level" data-name="NSFW level"><span></span></button>
+  <button type="button" data-pick="pick-age" data-name="Character age"><span></span></button>
+</div>
 <script>
 const POSITION = 'nsfwLevelBadge'; // global variable, so the badge stays put across chats
 const MARGIN = 8;
 const DRAG_THRESHOLD = 6; // px of movement before a tap counts as a drag
 
 const badge = document.querySelector('#nsfw-level-badge');
+const [levelButton, ageButton] = badge.querySelectorAll('button');
 let position = null; // where the user dragged the badge, null = the CSS default
 let drag = null;
 
@@ -53,13 +69,13 @@ function place() {
   badge.style.top = `${clamp(position.y, insets.topBar + MARGIN, maxY)}px`;
 }
 
-function openPicker() {
-  tavo.plugin.emit('open-picker', {});
+function openPicker(button) {
+  tavo.plugin.emit(button.dataset.pick, {});
 }
 
 badge.addEventListener('pointerdown', (event) => {
   const box = badge.getBoundingClientRect();
-  drag = { x: event.clientX, y: event.clientY, left: box.left, top: box.top, moved: false };
+  drag = { x: event.clientX, y: event.clientY, left: box.left, top: box.top, moved: false, button: event.target.closest('button') };
   badge.setPointerCapture(event.pointerId);
 });
 
@@ -83,20 +99,28 @@ function endDrag() {
 }
 badge.addEventListener('pointercancel', endDrag);
 badge.addEventListener('pointerup', () => {
-  const tapped = drag && !drag.moved;
+  const tapped = drag && !drag.moved && drag.button;
   endDrag();
-  if (tapped) openPicker();
+  if (tapped) openPicker(tapped);
 });
 // Taps are handled above: in testing, Chromium sent no click for the first tap after a drag.
 // Keyboard presses only send a click, with detail 0.
 badge.addEventListener('click', (event) => {
-  if (event.detail === 0) openPicker();
+  const button = event.target.closest('button');
+  if (event.detail === 0 && button) openPicker(button);
 });
 
-tavo.plugin.on('level-changed', ({ label, color }) => {
-  badge.textContent = label;
-  badge.setAttribute('aria-label', `NSFW level: ${label}. Tap to change.`);
-  badge.style.setProperty('--level-color', color);
+function show(button, status) {
+  button.hidden = !status;
+  if (!status) return;
+  button.firstElementChild.textContent = status.label;
+  button.setAttribute('aria-label', `${button.dataset.name}: ${status.label}. Tap to change.`);
+  button.style.setProperty('--dot', status.color);
+}
+
+tavo.plugin.on('status-changed', ({ level, age }) => {
+  show(levelButton, level);
+  show(ageButton, age);
   badge.hidden = false;
   place();
 });
@@ -106,6 +130,6 @@ tavo.ui?.onInsetsChanged?.(place);
 
 (async () => {
   position = await tavo.variable.get(POSITION, 'global');
-  tavo.plugin.emit('badge-ready', {}); // entry.js answers with level-changed
+  tavo.plugin.emit('badge-ready', {}); // entry.js answers with status-changed
 })();
 </script>
