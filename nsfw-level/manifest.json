@@ -1,0 +1,40 @@
+{
+  "specVersion": 2,
+  "id": "tippienl.nsfw-level",
+  "name": "NSFW Level",
+  "version": "1.0.0",
+  "entry": "entry.js",
+  "author": "TippieNL",
+  "description": "Set how explicit roleplay replies may get, from SFW to Explicit.\n\n- **Default level**: set it here, applies to every chat.\n- **Per-chat level**: in a chat, open the **+** menu and tap **NSFW level**.\n- **Never include**: topics to keep out of every reply, at any level.\n\nThe level is sent to the model as a hidden instruction with each reply. Your messages and the saved chat are not changed. It steers the model but does not lift restrictions set by your model or API provider.\n\nSexual content is limited to adult characters at every level.",
+  "localization": { "defaultLocale": "en" },
+  "permissions": ["generate", "variable"],
+  "contributes": {
+    "inputActions": [{ "id": "set-level", "label": "NSFW level" }],
+    "settings": {
+      "schema": [
+        {
+          "key": "defaultLevel",
+          "type": "select",
+          "label": "Default level",
+          "description": "Used in every chat that has no level of its own. To set one for a single chat, open the + menu in that chat.",
+          "default": "sfw",
+          "options": [
+            { "value": "sfw", "label": "0 · SFW" },
+            { "value": "romance", "label": "1 · Romance" },
+            { "value": "suggestive", "label": "2 · Suggestive" },
+            { "value": "mature", "label": "3 · Mature" },
+            { "value": "explicit", "label": "4 · Explicit" }
+          ]
+        },
+        {
+          "key": "neverInclude",
+          "type": "textarea",
+          "label": "Never include",
+          "description": "Topics to keep out of every reply, at any level.",
+          "placeholder": "One topic per line",
+          "default": ""
+        }
+      ]
+    }
+  }
+}
